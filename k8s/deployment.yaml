@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: harness-poc-app
+  labels:
+    app: harness-poc-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: harness-poc-app
+  template:
+    metadata:
+      labels:
+        app: harness-poc-app
+    spec:
+      containers:
+        - name: harness-poc-app
+          image: <+artifact.image>
+          ports:
+            - containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: APP_VERSION
+              value: <+artifact.tag>
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: harness-poc-app-svc
+spec:
+  selector:
+    app: harness-poc-app
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3000
+  type: LoadBalancer

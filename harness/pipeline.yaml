@@ -1,0 +1,80 @@
+pipeline:
+  name: harness-poc-pipeline
+  identifier: harness_poc_pipeline
+  projectIdentifier: <your_project_identifier>
+  orgIdentifier: <your_org_identifier>
+  tags: {}
+  stages:
+    - stage:
+        name: Build
+        identifier: Build
+        type: CI
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: Run Tests
+                  identifier: Run_Tests
+                  spec:
+                    shell: Sh
+                    command: |
+                      cd app
+                      npm install
+                      npm test
+              - step:
+                  type: BuildAndPushDockerRegistry
+                  name: Build and Push Image
+                  identifier: Build_and_Push_Image
+                  spec:
+                    connectorRef: <your_docker_connector>
+                    repo: <your_dockerhub_username>/harness-poc-app
+                    tags:
+                      - latest
+                      - <+pipeline.executionId>
+                    dockerfile: app/Dockerfile
+                    context: app/
+
+    - stage:
+        name: Deploy
+        identifier: Deploy
+        type: Deployment
+        spec:
+          deploymentType: Kubernetes
+          service:
+            serviceRef: harness_poc_service
+          environment:
+            environmentRef: harness_poc_env
+            deployToAll: false
+            infrastructureDefinitions:
+              - identifier: harness_poc_infra
+          execution:
+            steps:
+              - step:
+                  name: Rollout Deployment
+                  identifier: rolloutDeployment
+                  type: K8sRollingDeploy
+                  timeout: 10m
+                  spec:
+                    skipDryRun: false
+            rollbackSteps:
+              - step:
+                  name: Rollback Rollout Deployment
+                  identifier: rollbackRolloutDeployment
+                  type: K8sRollingRollback
+                  timeout: 10m
+                  spec: {}
+        tags: {}
+        failureStrategies:
+          - onFailure:
+              errors:
+                - AllErrors
+              action:
+                type: StageRollback

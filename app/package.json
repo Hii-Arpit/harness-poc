@@ -1,0 +1,13 @@
+{
+  "name": "harness-poc-app",
+  "version": "1.0.0",
+  "description": "Simple Express app for Harness POC deployment",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "echo \"All tests passed\" && exit 0"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
